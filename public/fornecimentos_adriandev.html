@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10131c">
+  <title>AdrianDev | Calculadora de Fornecimentos</title>
+  <link rel="shortcut icon" href="image/Cube.ico" type="image/x-icon">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e14;
+      --panel: #121722;
+      --panel-2: #171e2b;
+      --line: #273143;
+      --text: #edf2fb;
+      --muted: #8d9ab0;
+      --accent: #8b7cff;
+      --accent-2: #6b5ce7;
+      --green: #45d49a;
+      --red: #ff747d;
+      --yellow: #f4c96b;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 15% -10%, rgba(107,92,231,.18), transparent 38%),
+        radial-gradient(ellipse at 100% 0%, rgba(69,212,154,.08), transparent 30%),
+        var(--bg);
+      color: var(--text);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    .shell { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 38px 0 60px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:30px; }
+    .brand { display:flex; align-items:center; gap:13px; }
+    .brand-icon {
+      width:46px; height:46px; display:grid; place-items:center; border-radius:14px;
+      background:linear-gradient(135deg,var(--accent),#4e8cff); box-shadow:0 8px 28px #6b5ce733;
+      font-size:19px;
+    }
+    .brand h1 { font-size:19px; margin:0; letter-spacing:-.4px; }
+    .brand p { margin:2px 0 0; color:var(--muted); font-size:12px; }
+    .header-tag { color:#bdb6ff; background:#8b7cff18; border:1px solid #8b7cff40; padding:7px 11px; border-radius:99px; font-size:12px; }
+    .intro { margin:0 0 24px; }
+    .intro h2 { font-size:clamp(25px,4vw,34px); letter-spacing:-1px; margin:0 0 7px; }
+    .intro p { color:var(--muted); margin:0; max-width:680px; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr); gap:18px; align-items:start; }
+    .panel { background:linear-gradient(180deg,#151c28,#111722); border:1px solid var(--line); border-radius:var(--radius); padding:22px; box-shadow:0 18px 55px #00000020; }
+    .panel h3 { margin:0 0 17px; font-size:16px; letter-spacing:-.2px; }
+    .method-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-bottom:22px; }
+    .method {
+      cursor:pointer; text-align:left; color:var(--muted); background:var(--panel-2); border:1px solid var(--line);
+      border-radius:13px; padding:13px 11px; transition:.18s ease;
+    }
+    .method i { display:block; font-size:17px; margin-bottom:9px; color:#a69cff; }
+    .method strong { display:block; color:var(--text); font-size:13px; }
+    .method small { display:block; margin-top:3px; font-size:11px; }
+    .method.active { border-color:var(--accent); background:#8b7cff17; box-shadow:inset 0 0 0 1px #8b7cff30; }
+    .field { margin:0 0 17px; }
+    label { display:flex; justify-content:space-between; gap:10px; margin-bottom:7px; color:#cbd4e3; font-size:13px; font-weight:600; }
+    label span { color:var(--muted); font-weight:400; font-size:11px; }
+    input {
+      width:100%; background:#0d121b; border:1px solid #303b4e; color:var(--text); outline:none;
+      border-radius:11px; padding:12px 13px; transition:.18s;
+    }
+    input:focus { border-color:var(--accent); box-shadow:0 0 0 3px #8b7cff20; }
+    .input-wrap { position:relative; }
+    .input-wrap .prefix { position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--muted); }
+    .input-wrap.with-prefix input { padding-left:34px; }
+    .hint { color:var(--muted); font-size:11px; margin:6px 0 0; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .toggle-line { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px 0; border-top:1px solid var(--line); }
+    .toggle-line strong { display:block; font-size:13px; }
+    .toggle-line small { display:block; color:var(--muted); font-size:11px; }
+    .switch { appearance:none; width:42px; height:24px; border-radius:99px; background:#394355; position:relative; cursor:pointer; flex:none; transition:.2s; }
+    .switch::after { content:""; position:absolute; width:18px; height:18px; left:3px; top:3px; border-radius:50%; background:white; transition:.2s; }
+    .switch:checked { background:var(--accent-2); }
+    .switch:checked::after { transform:translateX(18px); }
+    .result-panel { position:sticky; top:18px; }
+    .result-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:17px; }
+    .result-top h3 { margin:0; }
+    .live { color:var(--green); font-size:11px; display:flex; align-items:center; gap:6px; }
+    .live::before { content:""; width:6px; height:6px; background:var(--green); border-radius:50%; box-shadow:0 0 10px var(--green); }
+    .hero-result { padding:19px; border-radius:15px; background:linear-gradient(135deg,#7062e8,#4c66c9); margin-bottom:15px; }
+    .hero-result span { display:block; color:#e1ddff; font-size:12px; }
+    .hero-result strong { display:block; font-size:34px; letter-spacing:-1px; margin:3px 0; }
+    .hero-result small { color:#e1ddff; font-size:11px; }
+    .metrics { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .metric { background:#0d131d; border:1px solid var(--line); border-radius:12px; padding:13px; min-width:0; }
+    .metric span { color:var(--muted); display:block; font-size:11px; margin-bottom:5px; }
+    .metric strong { font-size:17px; letter-spacing:-.3px; overflow-wrap:anywhere; }
+    .metric em { display:block; color:var(--muted); font-size:10px; font-style:normal; margin-top:3px; }
+    .breakdown { margin-top:18px; border-top:1px solid var(--line); padding-top:15px; }
+    .breakdown h4 { font-size:12px; color:#cbd4e3; margin:0 0 10px; }
+    .line-item { display:flex; justify-content:space-between; gap:12px; padding:6px 0; color:var(--muted); font-size:12px; }
+    .line-item b { color:var(--text); font-weight:600; text-align:right; }
+    .line-item.total { border-top:1px dashed #354056; margin-top:5px; padding-top:11px; color:var(--text); }
+    .line-item.total b { color:var(--green); font-size:14px; }
+    .notice { margin-top:15px; padding:11px 12px; border:1px solid #f4c96b38; background:#f4c96b0d; border-radius:11px; color:#d6c18e; font-size:11px; }
+    .actions { display:flex; gap:9px; margin-top:16px; }
+    .btn { cursor:pointer; border:0; border-radius:11px; padding:11px 14px; font-weight:650; font-size:12px; transition:.18s; }
+    .btn-primary { flex:1; color:white; background:var(--accent-2); }
+    .btn-primary:hover { background:#7a6df0; transform:translateY(-1px); }
+    .btn-ghost { color:#cbd4e3; background:#252e3e; }
+    .btn-ghost:hover { background:#303b4e; }
+    .footer-note { color:#69778d; font-size:11px; text-align:center; margin-top:24px; }
+    .hidden { display:none !important; }
+    @media(max-width:800px) {
+      .layout { grid-template-columns:1fr; }
+      .result-panel { position:static; }
+    }
+    @media(max-width:480px) {
+      .shell { width:min(100% - 22px,1120px); padding-top:23px; }
+      .panel { padding:17px; }
+      .method-grid { gap:6px; }
+      .method { padding:11px 8px; }
+      .method strong { font-size:12px; }
+      .method small { font-size:10px; }
+      .two-col { grid-template-columns:1fr; gap:0; }
+      .header-tag { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-icon"><i class="fa-solid fa-cubes"></i></div>
+        <div>
+          <h1>AdrianDev <span style="color:#9b91ff">/</span> Fornecimentos</h1>
+          <p>Calculadora de taxas, custos e recebimentos</p>
+        </div>
+      </div>
+      <div class="header-tag"><i class="fa-solid fa-calculator"></i> FINANCE TOOL</div>
+    </header>
+
+    <section class="intro">
+      <h2>Calcule seu fornecimento.</h2>
+      <p>Escolha o método, informe a quantidade líquida desejada e veja quanto precisa movimentar, o custo estimado e o valor da operação.</p>
+    </section>
+
+    <section class="layout">
+      <div class="panel">
+        <h3><i class="fa-solid fa-sliders" style="color:#a69cff;margin-right:8px"></i>Configuração da operação</h3>
+
+        <div class="method-grid" role="group" aria-label="Método de fornecimento">
+          <button class="method active" data-method="ugc" type="button">
+            <i class="fa-solid fa-shirt"></i><strong>Venda UGC</strong><small>Plus + comissão</small>
+          </button>
+          <button class="method" data-method="gamepass" type="button">
+            <i class="fa-solid fa-gamepad"></i><strong>Game Pass</strong><small>Comissão de 30%</small>
+          </button>
+          <button class="method" data-method="plus" type="button">
+            <i class="fa-solid fa-crown"></i><strong>Premium / Plus</strong><small>Cotação direta</small>
+          </button>
+        </div>
+
+        <div class="field">
+          <label for="netAmount">Robux líquidos desejados <span>Quanto deve chegar ao grupo</span></label>
+          <div class="input-wrap">
+            <input id="netAmount" type="number" min="1" step="1" value="5000" inputmode="numeric">
+          </div>
+        </div>
+
+        <div id="ugcFields">
+          <div class="two-col">
+            <div class="field">
+              <label for="plusDiscount">Desconto Plus (%)</label>
+              <input id="plusDiscount" type="number" min="0" max="99" step="0.1" value="20">
+            </div>
+            <div class="field">
+              <label for="ugcFee">Comissão Roblox (%)</label>
+              <input id="ugcFee" type="number" min="0" max="99" step="0.1" value="30">
+            </div>
+          </div>
+        </div>
+
+        <div id="gamepassFields" class="hidden">
+          <div class="field">
+            <label for="gamepassFee">Comissão Roblox (%)</label>
+            <input id="gamepassFee" type="number" min="0" max="99" step="0.1" value="30">
+            <p class="hint">Modelo configurado para recebimento de 70% do preço da Game Pass.</p>
+          </div>
+        </div>
+
+        <div id="plusFields" class="hidden">
+          <div class="two-col">
+            <div class="field">
+              <label for="plusRate">Preço por 1.000 Robux (R$)</label>
+              <input id="plusRate" type="number" min="0" step="0.01" value="40">
+            </div>
+            <div class="field">
+              <label for="plusRateMin">Referência mínima (R$)</label>
+              <input id="plusRateMin" type="number" min="0" step="0.01" value="38">
+            </div>
+          </div>
+          <p class="hint">O Plus é tratado como cotação direta: quantidade de Robux ÷ 1.000 × preço escolhido.</p>
+        </div>
+
+        <div class="field">
+          <label for="saleRate">Valor de venda por 1.000 Robux líquidos (R$)</label>
+          <input id="saleRate" type="number" min="0" step="0.01" value="20">
+          <p class="hint">Sua referência atual: 5.000 Robux líquidos = R$ 100,00.</p>
+        </div>
+
+        <div class="toggle-line">
+          <div><strong>Calcular custo de oportunidade via DevEx</strong><small>Compara os Robux consumidos com seu DevEx confirmado.</small></div>
+          <input class="switch" id="devexEnabled" type="checkbox" checked aria-label="Ativar comparação com DevEx">
+        </div>
+        <div class="field" id="devexField" style="margin-top:14px">
+          <label for="devexAmount">DevEx recebido por 30.000 Robux (R$)</label>
+          <input id="devexAmount" type="number" min="0" step="0.01" value="517">
+        </div>
+      </div>
+
+      <aside class="panel result-panel">
+        <div class="result-top">
+          <h3><i class="fa-solid fa-chart-line" style="color:#a69cff;margin-right:8px"></i>Resultado</h3>
+          <span class="live">Atualizado</span>
+        </div>
+
+        <div class="hero-result">
+          <span id="heroLabel">Recebimento estimado</span>
+          <strong id="revenue">R$ 100,00</strong>
+          <small id="heroSub">5.000 Robux líquidos × R$ 20 / 1K</small>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span>Preço bruto / UGC ou Pass</span><strong id="grossRobux">7.143</strong><em>Robux anunciados</em></div>
+          <div class="metric"><span>Robux pagos pelo comprador</span><strong id="buyerRobux">5.714</strong><em id="buyerCaption">Com desconto Plus</em></div>
+          <div class="metric"><span>Robux líquidos recebidos</span><strong id="netRobux">5.000</strong><em>Após comissão</em></div>
+          <div class="metric"><span>Custo estimado Plus</span><strong id="plusCost">—</strong><em id="plusCostCaption">Não aplicável</em></div>
+        </div>
+
+        <div class="breakdown">
+          <h4>Detalhamento</h4>
+          <div class="line-item"><span>Quantidade líquida desejada</span><b id="detailNet">5.000 RBX</b></div>
+          <div class="line-item"><span>Valor bruto necessário</span><b id="detailGross">7.143 RBX</b></div>
+          <div class="line-item"><span>Desconto / taxas</span><b id="detailFees">-2.143 RBX</b></div>
+          <div class="line-item"><span>Valor da operação</span><b id="detailRevenue">R$ 100,00</b></div>
+          <div class="line-item" id="devexLine"><span>Equivalente via DevEx</span><b id="devexValue">R$ 98,50</b></div>
+          <div class="line-item total" id="differenceLine"><span>Diferença vs. DevEx</span><b id="difference">+ R$ 1,50</b></div>
+        </div>
+
+        <div class="notice" id="notice">
+          <i class="fa-solid fa-circle-info"></i>
+          Estimativa matemática. Confirme as taxas e regras aplicáveis à modalidade antes de realizar a operação.
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="copyBtn" type="button"><i class="fa-regular fa-copy"></i> Copiar resultado</button>
+          <button class="btn btn-ghost" id="resetBtn" type="button" title="Restaurar valores"><i class="fa-solid fa-rotate-left"></i></button>
+        </div>
+      </aside>
+    </section>
+    <p class="footer-note">AdrianDev • Fornecimentos • Os cálculos são estimativas e não substituem a confirmação das taxas exibidas pela Roblox.</p>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let method = "ugc";
+    const number = (id) => {
+      const value = Number($(id).value);
+      return Number.isFinite(value) ? value : 0;
+    };
+    const fmtInt = (n) => Math.ceil(n).toLocaleString("pt-BR");
+    const fmtMoney = (n) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const pct = (n) => Math.min(99.99, Math.max(0, n)) / 100;
+
+    document.querySelectorAll(".method").forEach(button => {
+      button.addEventListener("click", () => {
+        method = button.dataset.method;
+        document.querySelectorAll(".method").forEach(item => item.classList.toggle("active", item === button));
+        $("ugcFields").classList.toggle("hidden", method !== "ugc");
+        $("gamepassFields").classList.toggle("hidden", method !== "gamepass");
+        $("plusFields").classList.toggle("hidden", method !== "plus");
+        calculate();
+      });
+    });
+
+    function calculate() {
+      const net = Math.max(0, number("netAmount"));
+      const saleRate = Math.max(0, number("saleRate"));
+      const revenue = net / 1000 * saleRate;
+      let gross = 0, buyerPays = 0, netReceived = net, plusCost = null;
+      let feeText = "—", buyerCaption = "", grossCaption = "Robux anunciados";
+      let notice = "";
+
+      if (method === "ugc") {
+        const fee = pct(number("ugcFee"));
+        const discount = pct(number("plusDiscount"));
+        gross = fee < 1 ? net / (1 - fee) : 0;
+        buyerPays = gross * (1 - discount);
+        feeText = "-" + fmtInt(gross - net) + " RBX";
+        buyerCaption = "Após desconto Plus";
+        grossCaption = "Preço publicado do UGC";
+        notice = "UGC: preço publicado é calculado para que a receita após a comissão alcance o líquido desejado. O comprador Premium paga o preço com desconto.";
+      } else if (method === "gamepass") {
+        const fee = pct(number("gamepassFee"));
+        gross = fee < 1 ? net / (1 - fee) : 0;
+        buyerPays = gross;
+        feeText = "-" + fmtInt(gross - net) + " RBX";
+        buyerCaption = "Preço integral da Game Pass";
+        grossCaption = "Preço publicado da Pass";
+        notice = "Game Pass: modelo considera compra pelo preço integral e repasse líquido após a comissão configurada. Não aplica desconto Premium ao preço da Pass.";
+      } else {
+        const rate = Math.max(0, number("plusRate"));
+        gross = net;
+        buyerPays = net;
+        plusCost = net / 1000 * rate;
+        feeText = "Cotação direta";
+        buyerCaption = "Quantidade direta";
+        grossCaption = "Robux na cotação";
+        notice = "Premium / Plus: cotação direta em reais por 1.000 Robux. Não aplica as taxas de UGC ou Game Pass.";
+      }
+
+      const consumed = method === "ugc" ? buyerPays : method === "gamepass" ? gross : net;
+      const devexRate = Math.max(0, number("devexAmount")) / 30000;
+      const devexValue = consumed * devexRate;
+      const diff = revenue - devexValue;
+      const devexOn = $("devexEnabled").checked;
+
+      $("revenue").textContent = fmtMoney(method === "plus" ? plusCost : revenue);
+      $("heroLabel").textContent = method === "plus" ? "Custo pela cotação Plus" : "Recebimento estimado";
+      $("heroSub").textContent = method === "plus"
+        ? `${fmtInt(net)} Robux × R$ ${number("plusRate").toFixed(2)} / 1K`
+        : `${fmtInt(net)} Robux líquidos × R$ ${saleRate.toFixed(2)} / 1K`;
+      $("grossRobux").textContent = fmtInt(gross);
+      $("buyerRobux").textContent = fmtInt(buyerPays);
+      $("netRobux").textContent = fmtInt(netReceived);
+      $("plusCost").textContent = plusCost === null ? "—" : fmtMoney(plusCost);
+      $("plusCostCaption").textContent = plusCost === null ? "Não aplicável" : `Cotação R$ ${number("plusRate").toFixed(2)} / 1K`;
+      $("buyerCaption").textContent = buyerCaption;
+      $("detailNet").textContent = fmtInt(net) + " RBX";
+      $("detailGross").textContent = fmtInt(gross) + " RBX";
+      $("detailFees").textContent = feeText;
+      $("detailRevenue").textContent = method === "plus" ? fmtMoney(plusCost) : fmtMoney(revenue);
+      $("devexValue").textContent = fmtMoney(devexValue);
+      $("difference").textContent = (diff >= 0 ? "+ " : "- ") + fmtMoney(Math.abs(diff));
+      $("difference").style.color = diff >= 0 ? "var(--green)" : "var(--red)";
+      $("devexLine").classList.toggle("hidden", !devexOn || method === "plus");
+      $("differenceLine").classList.toggle("hidden", !devexOn || method === "plus");
+      $("devexField").classList.toggle("hidden", !devexOn);
+      $("notice").innerHTML = '<i class="fa-solid fa-circle-info"></i> ' + notice;
+      $("heroSub").setAttribute("title", notice);
+
+      window.currentCalculation = {
+        method: method === "ugc" ? "Venda UGC" : method === "gamepass" ? "Game Pass" : "Premium / Plus",
+        net, gross, buyerPays, revenue: method === "plus" ? plusCost : revenue,
+        devexValue: method === "plus" ? null : devexValue, difference: method === "plus" ? null : diff,
+        saleRate, plusRate: number("plusRate")
+      };
+    }
+
+    document.querySelectorAll("input").forEach(input => input.addEventListener("input", calculate));
+    $("devexEnabled").addEventListener("change", calculate);
+    $("copyBtn").addEventListener("click", async () => {
+      const c = window.currentCalculation;
+      const text = [
+        `Método: ${c.method}`,
+        `Robux líquidos: ${fmtInt(c.net)}`,
+        `Valor bruto: ${fmtInt(c.gross)} RBX`,
+        `Robux pagos pelo comprador: ${fmtInt(c.buyerPays)} RBX`,
+        `Valor estimado: ${fmtMoney(c.revenue)}`,
+        c.devexValue === null ? "" : `Equivalente DevEx: ${fmtMoney(c.devexValue)}`,
+        c.difference === null ? "" : `Diferença vs. DevEx: ${fmtMoney(c.difference)}`
+      ].filter(Boolean).join("\\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        $("copyBtn").innerHTML = '<i class="fa-solid fa-check"></i> Copiado!';
+        setTimeout(() => $("copyBtn").innerHTML = '<i class="fa-regular fa-copy"></i> Copiar resultado', 1500);
+      } catch {
+        window.prompt("Copie o resultado:", text);
+      }
+    });
+    $("resetBtn").addEventListener("click", () => {
+      $("netAmount").value = 5000;
+      $("plusDiscount").value = 20;
+      $("ugcFee").value = 30;
+      $("gamepassFee").value = 30;
+      $("plusRate").value = 40;
+      $("plusRateMin").value = 38;
+      $("saleRate").value = 20;
+      $("devexAmount").value = 517;
+      $("devexEnabled").checked = true;
+      method = "ugc";
+      document.querySelectorAll(".method").forEach(button => button.classList.toggle("active", button.dataset.method === "ugc"));
+      $("ugcFields").classList.remove("hidden");
+      $("gamepassFields").classList.add("hidden");
+      $("plusFields").classList.add("hidden");
+      calculate();
+    });
+    calculate();
+  </script>
+</body>
+</html>
