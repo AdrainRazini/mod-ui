@@ -240,6 +240,9 @@
         <div class="breakdown">
           <h4>Detalhamento</h4>
           <div class="line-item"><span>Quantidade líquida desejada</span><b id="detailNet">5.000 RBX</b></div>
+          <p class="hint hidden" id="plusLimitHint">
+    Limite do método Premium / Plus: máximo de 10.000 Robux por operação.
+          </p>
           <div class="line-item"><span>Valor bruto necessário</span><b id="detailGross">7.143 RBX</b></div>
           <div class="line-item"><span>Desconto / taxas</span><b id="detailFees">-2.143 RBX</b></div>
           <div class="line-item"><span>Valor da operação</span><b id="detailRevenue">R$ 100,00</b></div>
@@ -260,123 +263,266 @@
     <p class="footer-note">AdrianDev • Fornecimentos • Os cálculos são estimativas e não substituem a confirmação das taxas exibidas pela Roblox.</p>
   </main>
 
-  <script>
+ 
+<script>
     const $ = (id) => document.getElementById(id);
     let method = "ugc";
+
+    const PLUS_MAX = 10000;
+
     const number = (id) => {
       const value = Number($(id).value);
       return Number.isFinite(value) ? value : 0;
     };
+
     const fmtInt = (n) => Math.ceil(n).toLocaleString("pt-BR");
-    const fmtMoney = (n) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    const fmtMoney = (n) => n.toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL"
+    });
+
     const pct = (n) => Math.min(99.99, Math.max(0, n)) / 100;
+
+    function updateAmountLimit() {
+      const input = $("netAmount");
+
+      if (method === "plus") {
+        input.max = PLUS_MAX;
+        input.value = Math.min(
+          PLUS_MAX,
+          Math.max(0, number("netAmount"))
+        );
+
+        if ($("plusLimitHint")) {
+          $("plusLimitHint").classList.remove("hidden");
+        }
+      } else {
+        input.removeAttribute("max");
+
+        if ($("plusLimitHint")) {
+          $("plusLimitHint").classList.add("hidden");
+        }
+      }
+    }
 
     document.querySelectorAll(".method").forEach(button => {
       button.addEventListener("click", () => {
         method = button.dataset.method;
-        document.querySelectorAll(".method").forEach(item => item.classList.toggle("active", item === button));
+
+        document.querySelectorAll(".method").forEach(item =>
+          item.classList.toggle("active", item === button)
+        );
+
         $("ugcFields").classList.toggle("hidden", method !== "ugc");
         $("gamepassFields").classList.toggle("hidden", method !== "gamepass");
         $("plusFields").classList.toggle("hidden", method !== "plus");
+
+        updateAmountLimit();
         calculate();
       });
     });
 
     function calculate() {
-      const net = Math.max(0, number("netAmount"));
+      let net = Math.max(0, number("netAmount"));
+
+      // Limite exclusivo do Premium / Plus
+      if (method === "plus" && net > PLUS_MAX) {
+        net = PLUS_MAX;
+        $("netAmount").value = PLUS_MAX;
+      }
+
       const saleRate = Math.max(0, number("saleRate"));
       const revenue = net / 1000 * saleRate;
-      let gross = 0, buyerPays = 0, netReceived = net, plusCost = null;
-      let feeText = "—", buyerCaption = "", grossCaption = "Robux anunciados";
+
+      let gross = 0;
+      let buyerPays = 0;
+      let netReceived = net;
+      let plusCost = null;
+
+      let feeText = "—";
+      let buyerCaption = "";
+      let grossCaption = "Robux anunciados";
       let notice = "";
 
       if (method === "ugc") {
         const fee = pct(number("ugcFee"));
         const discount = pct(number("plusDiscount"));
+
         gross = fee < 1 ? net / (1 - fee) : 0;
         buyerPays = gross * (1 - discount);
+
         feeText = "-" + fmtInt(gross - net) + " RBX";
         buyerCaption = "Após desconto Plus";
         grossCaption = "Preço publicado do UGC";
+
         notice = "UGC: preço publicado é calculado para que a receita após a comissão alcance o líquido desejado. O comprador Premium paga o preço com desconto.";
-      } else if (method === "gamepass") {
+      }
+
+      else if (method === "gamepass") {
         const fee = pct(number("gamepassFee"));
+
         gross = fee < 1 ? net / (1 - fee) : 0;
         buyerPays = gross;
+
         feeText = "-" + fmtInt(gross - net) + " RBX";
         buyerCaption = "Preço integral da Game Pass";
         grossCaption = "Preço publicado da Pass";
+
         notice = "Game Pass: modelo considera compra pelo preço integral e repasse líquido após a comissão configurada. Não aplica desconto Premium ao preço da Pass.";
-      } else {
+      }
+
+      else {
         const rate = Math.max(0, number("plusRate"));
+
         gross = net;
         buyerPays = net;
         plusCost = net / 1000 * rate;
+
         feeText = "Cotação direta";
         buyerCaption = "Quantidade direta";
         grossCaption = "Robux na cotação";
-        notice = "Premium / Plus: cotação direta em reais por 1.000 Robux. Não aplica as taxas de UGC ou Game Pass.";
+
+        notice = "Premium / Plus: cotação direta em reais por 1.000 Robux. Não aplica as taxas de UGC ou Game Pass. Limite máximo de 10.000 Robux por operação.";
       }
 
-      const consumed = method === "ugc" ? buyerPays : method === "gamepass" ? gross : net;
+      const consumed =
+        method === "ugc" ? buyerPays :
+        method === "gamepass" ? gross :
+        net;
+
       const devexRate = Math.max(0, number("devexAmount")) / 30000;
       const devexValue = consumed * devexRate;
       const diff = revenue - devexValue;
       const devexOn = $("devexEnabled").checked;
 
-      $("revenue").textContent = fmtMoney(method === "plus" ? plusCost : revenue);
-      $("heroLabel").textContent = method === "plus" ? "Custo pela cotação Plus" : "Recebimento estimado";
-      $("heroSub").textContent = method === "plus"
-        ? `${fmtInt(net)} Robux × R$ ${number("plusRate").toFixed(2)} / 1K`
-        : `${fmtInt(net)} Robux líquidos × R$ ${saleRate.toFixed(2)} / 1K`;
+      $("revenue").textContent = fmtMoney(
+        method === "plus" ? plusCost : revenue
+      );
+
+      $("heroLabel").textContent =
+        method === "plus"
+          ? "Custo pela cotação Plus"
+          : "Recebimento estimado";
+
+      $("heroSub").textContent =
+        method === "plus"
+          ? `${fmtInt(net)} Robux × R$ ${number("plusRate").toFixed(2)} / 1K`
+          : `${fmtInt(net)} Robux líquidos × R$ ${saleRate.toFixed(2)} / 1K`;
+
       $("grossRobux").textContent = fmtInt(gross);
       $("buyerRobux").textContent = fmtInt(buyerPays);
       $("netRobux").textContent = fmtInt(netReceived);
-      $("plusCost").textContent = plusCost === null ? "—" : fmtMoney(plusCost);
-      $("plusCostCaption").textContent = plusCost === null ? "Não aplicável" : `Cotação R$ ${number("plusRate").toFixed(2)} / 1K`;
+
+      $("plusCost").textContent =
+        plusCost === null ? "—" : fmtMoney(plusCost);
+
+      $("plusCostCaption").textContent =
+        plusCost === null
+          ? "Não aplicável"
+          : `Cotação R$ ${number("plusRate").toFixed(2)} / 1K`;
+
       $("buyerCaption").textContent = buyerCaption;
       $("detailNet").textContent = fmtInt(net) + " RBX";
       $("detailGross").textContent = fmtInt(gross) + " RBX";
       $("detailFees").textContent = feeText;
-      $("detailRevenue").textContent = method === "plus" ? fmtMoney(plusCost) : fmtMoney(revenue);
+
+      $("detailRevenue").textContent =
+        method === "plus"
+          ? fmtMoney(plusCost)
+          : fmtMoney(revenue);
+
       $("devexValue").textContent = fmtMoney(devexValue);
-      $("difference").textContent = (diff >= 0 ? "+ " : "- ") + fmtMoney(Math.abs(diff));
-      $("difference").style.color = diff >= 0 ? "var(--green)" : "var(--red)";
-      $("devexLine").classList.toggle("hidden", !devexOn || method === "plus");
-      $("differenceLine").classList.toggle("hidden", !devexOn || method === "plus");
+
+      $("difference").textContent =
+        (diff >= 0 ? "+ " : "- ") + fmtMoney(Math.abs(diff));
+
+      $("difference").style.color =
+        diff >= 0 ? "var(--green)" : "var(--red)";
+
+      $("devexLine").classList.toggle(
+        "hidden",
+        !devexOn || method === "plus"
+      );
+
+      $("differenceLine").classList.toggle(
+        "hidden",
+        !devexOn || method === "plus"
+      );
+
       $("devexField").classList.toggle("hidden", !devexOn);
-      $("notice").innerHTML = '<i class="fa-solid fa-circle-info"></i> ' + notice;
+
+      $("notice").innerHTML =
+        '<i class="fa-solid fa-circle-info"></i> ' + notice;
+
       $("heroSub").setAttribute("title", notice);
 
       window.currentCalculation = {
-        method: method === "ugc" ? "Venda UGC" : method === "gamepass" ? "Game Pass" : "Premium / Plus",
-        net, gross, buyerPays, revenue: method === "plus" ? plusCost : revenue,
-        devexValue: method === "plus" ? null : devexValue, difference: method === "plus" ? null : diff,
-        saleRate, plusRate: number("plusRate")
+        method:
+          method === "ugc" ? "Venda UGC" :
+          method === "gamepass" ? "Game Pass" :
+          "Premium / Plus",
+
+        net,
+        gross,
+        buyerPays,
+        revenue: method === "plus" ? plusCost : revenue,
+        devexValue: method === "plus" ? null : devexValue,
+        difference: method === "plus" ? null : diff,
+        saleRate,
+        plusRate: number("plusRate")
       };
     }
 
-    document.querySelectorAll("input").forEach(input => input.addEventListener("input", calculate));
+    // Impede ultrapassar 10K ao digitar no campo Plus
+    $("netAmount").addEventListener("input", () => {
+      if (method === "plus" && number("netAmount") > PLUS_MAX) {
+        $("netAmount").value = PLUS_MAX;
+      }
+
+      calculate();
+    });
+
+    // Demais campos
+    document.querySelectorAll("input").forEach(input => {
+      if (input.id !== "netAmount") {
+        input.addEventListener("input", calculate);
+      }
+    });
+
     $("devexEnabled").addEventListener("change", calculate);
+
     $("copyBtn").addEventListener("click", async () => {
       const c = window.currentCalculation;
+
       const text = [
         `Método: ${c.method}`,
         `Robux líquidos: ${fmtInt(c.net)}`,
         `Valor bruto: ${fmtInt(c.gross)} RBX`,
         `Robux pagos pelo comprador: ${fmtInt(c.buyerPays)} RBX`,
         `Valor estimado: ${fmtMoney(c.revenue)}`,
-        c.devexValue === null ? "" : `Equivalente DevEx: ${fmtMoney(c.devexValue)}`,
-        c.difference === null ? "" : `Diferença vs. DevEx: ${fmtMoney(c.difference)}`
-      ].filter(Boolean).join("\\n");
+        c.devexValue === null ? "" :
+          `Equivalente DevEx: ${fmtMoney(c.devexValue)}`,
+        c.difference === null ? "" :
+          `Diferença vs. DevEx: ${fmtMoney(c.difference)}`
+      ].filter(Boolean).join("\n");
+
       try {
         await navigator.clipboard.writeText(text);
-        $("copyBtn").innerHTML = '<i class="fa-solid fa-check"></i> Copiado!';
-        setTimeout(() => $("copyBtn").innerHTML = '<i class="fa-regular fa-copy"></i> Copiar resultado', 1500);
+
+        $("copyBtn").innerHTML =
+          '<i class="fa-solid fa-check"></i> Copiado!';
+
+        setTimeout(() => {
+          $("copyBtn").innerHTML =
+            '<i class="fa-regular fa-copy"></i> Copiar resultado';
+        }, 1500);
+
       } catch {
         window.prompt("Copie o resultado:", text);
       }
     });
+
     $("resetBtn").addEventListener("click", () => {
       $("netAmount").value = 5000;
       $("plusDiscount").value = 20;
@@ -387,14 +533,28 @@
       $("saleRate").value = 20;
       $("devexAmount").value = 517;
       $("devexEnabled").checked = true;
+
       method = "ugc";
-      document.querySelectorAll(".method").forEach(button => button.classList.toggle("active", button.dataset.method === "ugc"));
+
+      document.querySelectorAll(".method").forEach(button =>
+        button.classList.toggle(
+          "active",
+          button.dataset.method === "ugc"
+        )
+      );
+
       $("ugcFields").classList.remove("hidden");
       $("gamepassFields").classList.add("hidden");
       $("plusFields").classList.add("hidden");
+
+      updateAmountLimit();
       calculate();
     });
+
+    updateAmountLimit();
     calculate();
-  </script>
+</script>
+
+
 </body>
 </html>
